@@ -189,7 +189,7 @@ $$k_{\text{inertia}} = \frac{F_{\text{nom}}/2}{H \cdot S_{\text{rated}}}$$
 
 We target a machine on the lighter side in this guide with $H=2.5$ sec, aligned with ERCOT's AGS-ESR spec:
 
-$$k_{\text{inertia}} = \frac{60/2}{2.5 \cdot 1} = 12 \frac{\text{Hz}}{\text{pu}}$$
+$$k_{\text{inertia}} = \frac{60/2}{2.5 \cdot 1} = 12 \frac{\text{Hz}}{\text{s} \cdot \text{pu}}$$
 
 The dynamic transfer function representation of the mechanical dynamics is shown in Figure 8.  Notice the double-integrator loop formed by the mechanical inertia and electrical power transfer driven by the phase angle.  This forms a natural resonance with a resonant frequency of:
 
@@ -279,7 +279,7 @@ Recommended Hardware Capability and Controls Parameters:
 | Category | Parameter | Symbol | Recommended Value | Notes |
 |----------|-----------|--------|------------------|--------|
 | Mechanical model parameters | Frequency-Watt droop | $k_{\text{droop}}$ | 1 pu/Hz | |
-| | Inertia constant | $H$ | 2.5 sec | $k_{\text{inertia}} = 12.0 \, \text{Hz/pu}$ |
+| | Inertia constant | $H$ | 2.5 sec | $k_{\text{inertia}} = 12.0 \, \text{Hz/(s}\cdot\text{pu)}$ |
 | | Damper gain | $D = k_{\text{damp}}$ | 2.0 pu/Hz | For critical damping |
 | | Damper time-constant | $\tau_{\text{damp}}$ | 0.3 sec | $\omega_\text{damp} = 1/\tau_{\text{damp}}$, separates droop from damping dynamics |
 | Electrical model parameters | Stator reactance | $X_s$ | 0.3 pu | set to achieve plant impedance $X_{plant}$ at 0.45-0.5 pu |
