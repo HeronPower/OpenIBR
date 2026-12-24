@@ -81,6 +81,8 @@ This limiting paradigm was chosen in order to:
 -	Avoid the complexity needed to manipulate the grid-forming machine model to limit its current,
 -   Retain interoperability with common protective relay algorithms — more on this in [Part 3](./3_grid_forming_part3_compatibility_with_protection_systems.md).
 
+**Note:** because limiting is applied after the machine model, the rotor's electrical power is computed from the pre-limit stator current reference (`power_analyzer(v_ac, i_ref)` in `machine_model_A.c`), not from the limited current the bridge delivers. During a limiting event the rotor therefore keeps the synchronizing power of the unlimited machine. Reduced-order (phasor) models of this controller should keep that distinction: scaling the rotor's electrical power by the limiter's scale factor predicts losses of synchronism that the controller does not show.
+
 **Note:** a similar 'diversion' strategy is used to enforce power limits of the battery or dc source.  More on this in the [integration guide](4_controller_integration_guide.md).
 
 ### RMS Limiting Strategy
