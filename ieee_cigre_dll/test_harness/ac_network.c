@@ -3,6 +3,24 @@
 
 #include <math.h>
 #include <stdbool.h>
+#include <stdlib.h>
+
+/* Scripted sweep mode (optional, off by default). With HARNESS_SWEEP=1 the built-in scenario below is replaced by:
+ * one grid connection of strength HARNESS_SCR (default 5), and a balanced sag of the grid EMF to HARNESS_VF pu
+ * (default 0) from t = HARNESS_T0 s (default 2) for HARNESS_TF s (default 0.1). No shunt faults are applied.
+ * The values are read once on first use. */
+static struct { int init, on; double scr, vf, t0, tf; } sweep;
+static double env_or(const char *k, double d) { const char *v = getenv(k); return v ? atof(v) : d; }
+static void sweep_init(void)
+{
+    if (sweep.init) return;
+    sweep.init = 1;
+    sweep.on  = env_or("HARNESS_SWEEP", 0.0) > 0.5;
+    sweep.scr = env_or("HARNESS_SCR", 5.0);
+    sweep.vf  = env_or("HARNESS_VF", 0.0);
+    sweep.t0  = env_or("HARNESS_T0", 2.0);
+    sweep.tf  = env_or("HARNESS_TF", 0.1);
+}
 
 #ifndef M_PI
 #define M_PI 3.14159265358979323846
@@ -49,20 +67,20 @@ static const double MASK_3PHG[3] = { 1.0, 1.0, 1.0 }; /* all phases */
  * Note: a weak grid (SCR ~1-2) combined with this controller's current
  * limiter can produce a sustained oscillation rather than settling. */
 
-static double scenario_vll(double t) { (void)t; return VLL_NOM; }
+static double scenario_vll(double t) { sweep_init(); if (sweep.on && t >= sweep.t0 && t < sweep.t0 + sweep.tf) return sweep.vf * VLL_NOM; return VLL_NOM; }
 static double scenario_f(double t)   { (void)t; return F_NOM; }
 
-static double scenario_SCR1(double t)     { (void)t; return 1.0; }
-static bool   scenario_connect1(double t) { (void)t; return t<25.0; }
+static double scenario_SCR1(double t)     { (void)t; sweep_init(); return sweep.on ? sweep.scr : 1.0; }
+static bool   scenario_connect1(double t) { sweep_init(); return sweep.on ? true : t<25.0; }
 static double scenario_SCR2(double t)     { (void)t; return 1.5; }
-static bool   scenario_connect2(double t) { (void)t; return t<15.0; }
+static bool   scenario_connect2(double t) { sweep_init(); return sweep.on ? false : t<15.0; }
 
-static bool scenario_LL_soft_fault(double t)     { return (t >= 5.0 && t < 5.2) || (t >= 17.0 && t < 17.2); }
-static bool scenario_LL_hard_fault(double t)     { return (t >= 6.0 && t < 6.2) || (t >= 18.0 && t < 18.2); }
-static bool scenario_fault_1PHG(double t)        { return (t >= 7.0 && t < 7.2) || (t >= 19.0 && t < 19.2); }
-static bool scenario_fault_2PHG(double t)        { return (t >= 8.0 && t < 8.2) || (t >= 20.0 && t < 20.2); }
-static bool scenario_fault_3PHG_soft(double t)   { return (t >= 9.0 && t < 9.2) || (t >= 21.0 && t < 21.2); }
-static bool scenario_fault_3PHG_bolted(double t) { return (t >= 10.0 && t < 10.2) || (t >= 22.0 && t < 22.2); }
+static bool scenario_LL_soft_fault(double t)     { return !sweep.on && ((t >= 5.0 && t < 5.2) || (t >= 17.0 && t < 17.2)); }
+static bool scenario_LL_hard_fault(double t)     { return !sweep.on && ((t >= 6.0 && t < 6.2) || (t >= 18.0 && t < 18.2)); }
+static bool scenario_fault_1PHG(double t)        { return !sweep.on && ((t >= 7.0 && t < 7.2) || (t >= 19.0 && t < 19.2)); }
+static bool scenario_fault_2PHG(double t)        { return !sweep.on && ((t >= 8.0 && t < 8.2) || (t >= 20.0 && t < 20.2)); }
+static bool scenario_fault_3PHG_soft(double t)   { return !sweep.on && ((t >= 9.0 && t < 9.2) || (t >= 21.0 && t < 21.2)); }
+static bool scenario_fault_3PHG_bolted(double t) { return !sweep.on && ((t >= 10.0 && t < 10.2) || (t >= 22.0 && t < 22.2)); }
 
 /* Sums the six fault types into a per-phase Norton current injection,
  * evaluated against the previous step's PCC voltage (v). i_rl is the

@@ -33,7 +33,10 @@
 #include "converter_sim.h"
 #include "inverter_requests.h"
 
-#define TEST_DURATION 30.0
+#include <stdlib.h>
+/* Simulated time in seconds; HARNESS_T overrides the default 30 s (used by scripted sweeps). */
+static double test_duration(void) { const char *v = getenv("HARNESS_T"); return v ? atof(v) : 30.0; }
+#define TEST_DURATION (test_duration())
 
 /* The DLL is called at its own 5kHz control rate. The network/converter
  * circuit sims need a much finer step to resolve their fast dynamics, so
@@ -324,6 +327,13 @@ int main(int argc, char **argv)
 
     parameters = (double *)calloc((size_t)modelInfo->NumParameters, sizeof(double));
     { int i; for (i = 0; i < modelInfo->NumParameters; i++) { parameters[i] = modelInfo->ParametersInfo[i].DefaultValue.Real64_Val; } }
+    /* Optional override of any exposed DLL parameter by name for scripted sweeps: HARNESS_PARAM_<Name>=<value>,
+     * e.g. HARNESS_PARAM_H=1.0. The DLL itself is unchanged; this only sets the values the host passes in. */
+    { int i; for (i = 0; i < modelInfo->NumParameters; i++) {
+        char key[96]; const char *v;
+        snprintf(key, sizeof(key), "HARNESS_PARAM_%s", modelInfo->ParametersInfo[i].Name);
+        if ((v = getenv(key)) != NULL) { parameters[i] = atof(v); printf("  parameter %s overridden to %g\n", modelInfo->ParametersInfo[i].Name, parameters[i]); }
+    } }
 
     numInputValues  = total_port_width(modelInfo->InputPortsInfo, modelInfo->NumInputPorts);
     numOutputValues = total_port_width(modelInfo->OutputPortsInfo, modelInfo->NumOutputPorts);
