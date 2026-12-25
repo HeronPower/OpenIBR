@@ -176,6 +176,19 @@ To expose an internal controller signal as a real output port, see [§3.3](#33-e
 
 To change the test scenario: edit `test_harness/ac_network.c` (grid voltage/frequency/fault vs. time) or `test_harness/inverter_requests.c` (dispatch setpoints vs. time) and rebuild — both take simulation time `t` and return values for that instant, independent of each other and of the DLL itself.
 
+For scripted sweeps without editing or rebuilding, the harness also reads a few optional environment variables. With none of them set, the built-in scenario above runs unchanged.
+
+| Variable | Default | Effect |
+|---|---|---|
+| `HARNESS_SWEEP` | unset | `1` replaces the built-in scenario: one grid connection, a balanced grid-EMF sag, no shunt faults, constant dispatch |
+| `HARNESS_SCR` | 5 | short-circuit ratio of that grid connection |
+| `HARNESS_VF`, `HARNESS_T0`, `HARNESS_TF` | 0, 2, 0.1 | sag depth (pu of nominal EMF), start time and duration (s) |
+| `HARNESS_P_KW` | 1000 | constant active power request from t = 0.5 s (kW) |
+| `HARNESS_T` | 30 | simulated time (s) |
+| `HARNESS_PARAM_<Name>` | unset | overrides an exposed DLL parameter by name, e.g. `HARNESS_PARAM_H=1.0`; the DLL itself is unchanged |
+
+Example: `HARNESS_SWEEP=1 HARNESS_SCR=2 HARNESS_VF=0 HARNESS_TF=0.5 HARNESS_T0=4 HARNESS_T=10 build/test_harness.exe build/GFM_Battery_OpenIBR.dll build/sag`, then read `machineModel_OUT.fRotor` from `build/sag.cfg`/`.dat`.
+
 ## 4. Multi-Instance and Snapshot Support
 
 The controller's C library uses global state, by design, for its embedded-firmware use case (one instance per MCU) — not TB958's `DoubleStates`/`FloatStates`/`IntStates` vectors. As a result, the DLL is **single-instance on its own**: two loaded instances in the same process would corrupt each other's state. `Model_Info.GeneralInformation` states this directly, and `Model_Info` declares `NumIntStates`/`NumFloatStates`/`NumDoubleStates` as all zero — they would be nonzero under a multi-instance design.
